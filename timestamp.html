@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mike Boulet | Timestamp Converter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="navbar" id="navbar">
+    <div class="container navbar-container">
+      <a href="index.html" class="nav-logo" id="nav-logo">
+        Mike Boulet
+      </a>
+      
+      <nav class="nav-links" id="nav-links">
+        <a href="tools.html" class="nav-link active" id="nav-link-tools">Tools</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="tools-page">
+    <div class="container" style="max-width: 700px;">
+      <div style="margin-bottom: 24px;">
+        <a href="tools.html" class="back-link">&larr; Back to Tools</a>
+      </div>
+      
+      <div class="dashboard-panel" style="backdrop-filter: none;">
+        <div class="tool-header">
+          <h1 class="tool-title">Timestamp Converter</h1>
+        </div>
+
+        <div class="form-group">
+          <label for="unix-input" class="form-label">Unix Timestamp</label>
+          <div style="display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;">
+            <input type="text" class="form-input" id="unix-input" placeholder="e.g. 1717171717">
+            <div class="unit-toggle-group" style="display: flex; background-color: rgba(0, 0, 0, 0.15); border: 1px solid var(--border-color); border-radius: var(--radius); overflow: hidden; padding: 2px;">
+              <button type="button" class="unit-btn" data-unit="s" style="padding: 10px 16px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: all var(--transition); color: var(--text-secondary);">s</button>
+              <button type="button" class="unit-btn" data-unit="ms" style="padding: 10px 16px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: all var(--transition); color: var(--text-secondary);">ms</button>
+              <button type="button" class="unit-btn" data-unit="ns" style="padding: 10px 16px; font-size: 0.85rem; font-weight: 600; border-radius: 8px; cursor: pointer; transition: all var(--transition); color: var(--text-secondary);">ns</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 28px; display: flex; flex-direction: column; gap: 12px; font-size: 1.1rem; line-height: 1.6;">
+          <div>
+            <strong>UTC:</strong>
+            <span id="iso-output" style="font-family: monospace; margin-left: 6px; padding: 2px 6px; background-color: rgba(0, 0, 0, 0.1); border-radius: 4px; user-select: all; cursor: pointer;" title="Click to select">-</span>
+          </div>
+          <div>
+            <strong>Local:</strong>
+            <span id="local-output" style="font-family: monospace; margin-left: 6px; padding: 2px 6px; background-color: rgba(0, 0, 0, 0.1); border-radius: 4px; user-select: all; cursor: pointer;" title="Click to select">-</span>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top: 24px;">
+          <button class="btn btn-primary" id="btn-current-time">Use Current Time</button>
+          <button class="btn btn-secondary" id="btn-clear-all" style="margin-left: auto; border-color: rgba(239, 68, 68, 0.4); color: var(--error);">Clear</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-container">
+      <button class="theme-btn" id="theme-btn" aria-label="Toggle dark/light theme">
+        <svg class="moon-icon" viewBox="0 0 24 24">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg class="sun-icon" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const unixInput = document.getElementById('unix-input');
+      const unitButtons = document.querySelectorAll('.unit-btn');
+      const isoOutput = document.getElementById('iso-output');
+      const localOutput = document.getElementById('local-output');
+      
+      const btnCurrent = document.getElementById('btn-current-time');
+      const btnClear = document.getElementById('btn-clear-all');
+
+      let currentUnit = 's';
+      let userOverridden = false;
+
+      function selectUnit(unit, isUserClick = false) {
+        currentUnit = unit;
+        if (isUserClick) {
+          userOverridden = true;
+        }
+        renderUnitButtons();
+        updateFromUnix();
+      }
+
+      function renderUnitButtons() {
+        unitButtons.forEach(btn => {
+          const btnUnit = btn.getAttribute('data-unit');
+          if (btnUnit === currentUnit) {
+            btn.classList.add('active');
+            if (userOverridden) {
+              // Solid Accent Color for user overrides
+              btn.style.backgroundColor = 'var(--accent-primary)';
+              btn.style.color = '#ffffff';
+            } else {
+              // Soft neutral background for system inference
+              btn.style.backgroundColor = 'rgba(120, 120, 120, 0.25)';
+              btn.style.color = 'var(--text-primary)';
+            }
+          } else {
+            btn.classList.remove('active');
+            btn.style.backgroundColor = '';
+            btn.style.color = 'var(--text-secondary)';
+          }
+        });
+      }
+
+      // Formats Date to ISO string representing local timezone offset (e.g. YYYY-MM-DDTHH:mm:ss.sss-05:00)
+      function toLocalISOString(date) {
+        const offsetMinutes = -date.getTimezoneOffset();
+        const sign = offsetMinutes >= 0 ? '+' : '-';
+        const pad = (num) => String(num).padStart(2, '0');
+        const padMs = (num) => String(num).padStart(3, '0');
+        
+        return date.getFullYear() +
+          '-' + pad(date.getMonth() + 1) +
+          '-' + pad(date.getDate()) +
+          'T' + pad(date.getHours()) +
+          ':' + pad(date.getMinutes()) +
+          ':' + pad(date.getSeconds()) +
+          '.' + padMs(date.getMilliseconds()) +
+          sign + pad(Math.floor(Math.abs(offsetMinutes) / 60)) +
+          ':' + pad(Math.abs(offsetMinutes) % 60);
+      }
+
+      function updateFromUnix() {
+        const rawVal = unixInput.value.trim();
+        if (!rawVal) {
+          resetOutputs();
+          return;
+        }
+
+        const val = parseFloat(rawVal);
+        if (isNaN(val)) {
+          setInvalid();
+          return;
+        }
+
+        // Auto-infer unit if user hasn't explicitly clicked a button
+        if (!userOverridden) {
+          let inferredUnit = 's';
+          if (val > 10000000000000) {
+            inferredUnit = 'ns';
+          } else if (val > 10000000000) {
+            inferredUnit = 'ms';
+          } else {
+            inferredUnit = 's';
+          }
+          
+          currentUnit = inferredUnit;
+          renderUnitButtons();
+        }
+
+        // Calculate milliseconds based on unit
+        let millis = 0;
+        if (currentUnit === 's') {
+          millis = val * 1000;
+        } else if (currentUnit === 'ms') {
+          millis = val;
+        } else if (currentUnit === 'ns') {
+          millis = val / 1000000;
+        }
+
+        const date = new Date(millis);
+        if (isNaN(date.getTime())) {
+          setInvalid();
+          return;
+        }
+
+        setValid();
+        isoOutput.textContent = date.toISOString();
+        localOutput.textContent = toLocalISOString(date);
+      }
+
+      function resetOutputs() {
+        isoOutput.textContent = '-';
+        localOutput.textContent = '-';
+        setValid();
+      }
+
+      function setInvalid() {
+        unixInput.style.borderColor = 'var(--error)';
+        isoOutput.textContent = 'Invalid Unix Timestamp';
+        localOutput.textContent = 'Invalid Unix Timestamp';
+        isoOutput.style.color = 'var(--error)';
+        localOutput.style.color = 'var(--error)';
+      }
+
+      function setValid() {
+        unixInput.style.borderColor = '';
+        isoOutput.style.color = '';
+        localOutput.style.color = '';
+      }
+
+      // Event listeners
+      unixInput.addEventListener('input', updateFromUnix);
+      
+      unitButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectUnit(btn.getAttribute('data-unit'), true);
+        });
+      });
+
+      // Buttons
+      if (btnCurrent) {
+        btnCurrent.addEventListener('click', () => {
+          const now = new Date();
+          const ts = now.getTime();
+          
+          if (currentUnit === 's') {
+            unixInput.value = Math.floor(ts / 1000);
+          } else if (currentUnit === 'ms') {
+            unixInput.value = ts;
+          } else if (currentUnit === 'ns') {
+            unixInput.value = ts * 1000000;
+          }
+          updateFromUnix();
+        });
+      }
+
+      if (btnClear) {
+        btnClear.addEventListener('click', () => {
+          unixInput.value = '';
+          userOverridden = false;
+          selectUnit('s', false);
+          resetOutputs();
+        });
+      }
+
+      // Set initial defaults
+      selectUnit('s', false);
+    });
+  </script>
+</body>
+</html>
